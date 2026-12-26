@@ -13,11 +13,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;background:#000;color:#f00;font-family:system-ui,sans-serif}
 main{max-width:480px;margin:auto;padding:8px;height:100vh;height:100dvh;min-height:480px;display:flex;flex-direction:column;gap:8px}
-button{background:#000;color:#f00;border:1px solid #900;border-radius:10px;font:inherit;font-size:1.05rem;padding:10px 0;outline:none}
+button{background:#000;color:#f00;border:0;border-radius:10px;font:inherit;font-size:1.05rem;padding:10px 0;outline:none}
 button:active,button.on{background:#300}
-section{flex:1;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #600;border-radius:12px;padding:6px 8px;text-align:center}
+section{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:6px 8px;text-align:center}
 .n{font-size:1rem}
-.t{font-size:min(17vw,10vh,80px);font-variant-numeric:tabular-nums;line-height:1.1}
+.t{font-size:min(17vw,10vh,80px);font-weight:200;font-variant-numeric:tabular-nums;line-height:1.1}
 .r{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
 #fs{padding:6px 0;font-size:.9rem}
 #m{position:fixed;inset:0;background:#000;overflow:auto;padding:16px}
@@ -25,7 +25,7 @@ section{flex:1;display:flex;flex-direction:column;justify-content:space-between;
 #m div{max-width:448px;margin:auto;text-align:center}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
 .g3{grid-template-columns:repeat(3,1fr)}
-#md{font-size:4rem;margin:8px 0}
+#md{font-size:4rem;font-weight:200;margin:8px 0}
 .w{width:100%;margin-top:8px;padding:14px 0}
 </style>
 </head>
@@ -60,7 +60,7 @@ T.forEach((t,i)=>{reset(t);const e=document.createElement('section');
 const fs=document.createElement('button');fs.id='fs';fs.textContent='Plein écran';$('list').append(fs);
 const nofs=()=>fs.textContent='Plein écran indisponible ici';
 fs.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(nofs)}catch(e){nofs()}};
-function show(){T.forEach((t,i)=>{const c=t.el.children;c[0].textContent=(i+1)+' · '+t.n;c[1].textContent=fmt(t.left);c[2].children[0].textContent=t.run?'Pause':'Démarrer';t.el.style.borderColor=t.run?'#f00':'#600'})}
+function show(){T.forEach((t,i)=>{const c=t.el.children;c[0].textContent=(i+1)+' · '+t.n;c[1].textContent=fmt(t.left);c[2].children[0].textContent=t.run?'Pause':'Démarrer'})}
 function menu(){const t=T[cur];$('mt').textContent='Minuteur '+(cur+1)+' · '+t.n;$('md').textContent=fmt(t.s*1000);
  for(const b of $('names').children)b.classList.toggle('on',b.textContent===t.n);
  for(const b of $('ag').children)b.classList.toggle('on',+b.dataset.a===t.a)}
@@ -69,6 +69,7 @@ $('m').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=T[cur
  if(b.dataset.d){t.s=Math.min(5999,Math.max(1,t.s+ +b.dataset.d));reset(t)}
  else if(b.dataset.a!==undefined)t.a=+b.dataset.a;else t.n=b.textContent;
  save();menu();show()};
+document.addEventListener('click',e=>{if(e.target!==fs&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}},true);
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T.some(t=>t.run))wake()});
 function beep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start(ac.currentTime+i*.3);o.stop(ac.currentTime+i*.3+.15)}}
