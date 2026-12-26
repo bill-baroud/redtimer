@@ -1,0 +1,17 @@
+﻿Minuteur inactinique : mise en ligne et installation
+
+1. Sur github.com, créez un dépôt PUBLIC, par exemple « minuteur ».
+2. « Add file » > « Upload files » : déposez les 5 fichiers (index.html,
+   manifest.webmanifest, sw.js, icon-192.png, icon-512.png), à la racine du
+   dépôt, puis « Commit changes ».
+3. Settings > Pages > Source : « Deploy from a branch » ; branche « main »,
+   dossier « / (root) » > Save.
+4. Après quelques minutes, ouvrez sur le Pixel, dans Chrome :
+   https://VOTRE-NOM.github.io/minuteur/
+5. Menu ⋮ > « Ajouter à l'écran d'accueil » > « Installer ».
+
+Avant usage : ouvrez l'application une fois en ligne, puis vérifiez en mode
+avion. Contrôlez les bips, la veille et faites le test de voile des pièces.
+
+Après une modification des fichiers, changez 'minuteur-v1' en 'minuteur-v2'
+dans sw.js, sinon l'ancienne version reste affichée.
