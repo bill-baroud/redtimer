@@ -12,14 +12,18 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;background:#000;color:#f00;font-family:system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:8px;height:100vh;height:100dvh;min-height:480px;display:flex;flex-direction:column;gap:8px}
-button{background:#000;color:#f00;border:0;border-radius:10px;font:inherit;font-size:1.05rem;padding:10px 0;outline:none}
+main{max-width:480px;margin:auto;padding:0 8px;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:center;position:relative}
+#box{height:50vh;height:50dvh;min-height:330px;display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+button{background:#000;color:#f00;border:0;border-radius:10px;font:inherit;font-size:1.05rem;padding:6px 0;outline:none}
 button:active,button.on{background:#300}
-section{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:6px 8px;text-align:center}
-.n{font-size:1rem}
-.t{font-size:min(17vw,10vh,80px);font-weight:200;font-variant-numeric:tabular-nums;line-height:1.1}
-.r{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
-#fs{padding:6px 0;font-size:.9rem}
+button[hidden]{display:none}
+section{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:0}
+section.off{visibility:hidden}
+.n{font-size:.95rem}
+.t{font-size:min(17vw,8vh,72px);font-weight:200;font-variant-numeric:tabular-nums;line-height:1.05}
+.r{display:flex;justify-content:center;gap:8px;width:100%}
+.r button{flex:0 1 33%}
+#fs{position:absolute;left:8px;right:8px;bottom:8px;font-size:.9rem}
 #m{position:fixed;inset:0;background:#000;overflow:auto;padding:16px}
 #m[hidden]{display:none}
 #m div{max-width:448px;margin:auto;text-align:center}
@@ -30,52 +34,66 @@ section{flex:1;display:flex;flex-direction:column;justify-content:space-between;
 </style>
 </head>
 <body>
-<main id="list"></main>
+<main><div id="box"></div></main>
 <div id="m" hidden><div>
 <h2 id="mt"></h2>
 <div class="g g3" id="names"><button>Révélateur</button><button>Arrêt</button><button>Fixateur</button><button>Lavage</button><button>Virage</button><button>Exposition</button></div>
 <div id="md"></div>
 <div class="g" id="adj"><button data-d="-60">−1 min</button><button data-d="-10">−10 s</button><button data-d="10">+10 s</button><button data-d="60">+1 min</button></div>
 <div class="g"><button data-d="-1">−1 s</button><button data-d="1">+1 s</button></div>
+<div id="dl"><p>Départ automatique après le minuteur précédent : <span id="dv"></span></p>
+<div class="g"><button data-w="-10">−10 s</button><button data-w="-1">−1 s</button><button data-w="1">+1 s</button><button data-w="10">+10 s</button></div></div>
 <p>Bip d'agitation toutes les :</p>
 <div class="g" id="ag"><button data-a="0">Non</button><button data-a="10">10 s</button><button data-a="30">30 s</button><button data-a="60">60 s</button></div>
 <button id="ok" class="w">Valider</button>
 </div></div>
 <script>
 const $=i=>document.getElementById(i);
-let T=[{n:'Révélateur',s:60,a:10},{n:'Arrêt',s:30,a:0},{n:'Fixateur',s:120,a:30}];
-try{const v=JSON.parse(localStorage.getItem('trois'));if(v&&v.length===3)T=v}catch(e){}
-let ac,lock,cur=0;
+let T=[{n:'Révélateur',s:60,a:10,d:0},{n:'Arrêt',s:30,a:0,d:10},{n:'Fixateur',s:120,a:30,d:10}];
+try{const v=JSON.parse(localStorage.getItem('trois'));if(v&&v.length===3)T=v.map((t,i)=>({...t,d:t.d??T[i].d}))}catch(e){}
+let ac,lock,cur=0,act=-1,wait=false,paused=false,left=0,end=0,k=0;
 const fmt=ms=>{const s=Math.ceil(ms/1000);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const save=()=>{try{localStorage.setItem('trois',JSON.stringify(T.map(({n,s,a})=>({n,s,a}))))}catch(e){}};
-function reset(t){t.run=false;t.left=t.s*1000}
-T.forEach((t,i)=>{reset(t);const e=document.createElement('section');
+const save=()=>{try{localStorage.setItem('trois',JSON.stringify(T.map(({n,s,a,d})=>({n,s,a,d}))))}catch(e){}};
+function idle(){act=-1;wait=paused=false;unlock()}
+function begin(i){act=i;wait=false;paused=false;left=T[i].s*1000;k=0}
+T.forEach((t,i)=>{const e=document.createElement('section');
  e.innerHTML='<div class="n"></div><div class="t"></div><div class="r"><button></button><button>Remise</button><button>Menu</button></div>';
- $('list').append(e);const b=e.querySelectorAll('button');t.el=e;
+ $('box').append(e);const b=e.querySelectorAll('button');t.el=e;
  b[0].onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(x){}
-  if(t.run){t.left=Math.max(0,t.end-Date.now());t.run=false}
-  else{if(t.left<=0)reset(t);t.end=Date.now()+t.left;t.k=t.a?Math.floor((t.s*1000-t.left)/(t.a*1000)):0;t.run=true;wake()}show()};
- b[1].onclick=()=>{reset(t);show()};
- b[2].onclick=()=>{cur=i;t.run&&(t.left=Math.max(0,t.end-Date.now()),t.run=false);menu();show();$('m').hidden=false}});
-const fs=document.createElement('button');fs.id='fs';fs.textContent='Plein écran';$('list').append(fs);
+  if(act===i&&!paused){left=Math.max(0,end-Date.now());paused=true;unlock()}
+  else{if(act!==i)begin(i);paused=false;end=Date.now()+left;wake()}show()};
+ b[1].onclick=()=>{idle();show()};
+ b[2].onclick=()=>{cur=i;menu();$('m').hidden=false}});
+const fs=document.createElement('button');fs.id='fs';fs.textContent='Plein écran';document.querySelector('main').append(fs);
 const nofs=()=>fs.textContent='Plein écran indisponible ici';
 fs.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(nofs)}catch(e){nofs()}};
-function show(){T.forEach((t,i)=>{const c=t.el.children;c[0].textContent=(i+1)+' · '+t.n;c[1].textContent=fmt(t.left);c[2].children[0].textContent=t.run?'Pause':'Démarrer'})}
+function show(){const going=act>=0&&!paused;fs.hidden=act>=0;
+ T.forEach((t,i)=>{const c=t.el.children,me=act===i,b=c[2].children;
+ t.el.classList.toggle('off',act>=0&&!me);
+ c[0].textContent=(i+1)+' · '+t.n+(me&&wait?' · départ dans':'');
+ c[1].textContent=fmt(me?left:t.s*1000);
+ b[0].textContent=!me?'Démarrer':paused?'Reprendre':'Pause';
+ b[1].hidden=b[2].hidden=me&&going})}
 function menu(){const t=T[cur];$('mt').textContent='Minuteur '+(cur+1)+' · '+t.n;$('md').textContent=fmt(t.s*1000);
  for(const b of $('names').children)b.classList.toggle('on',b.textContent===t.n);
+ $('dl').hidden=cur===0;$('dv').textContent=t.d+' s';
  for(const b of $('ag').children)b.classList.toggle('on',+b.dataset.a===t.a)}
 $('m').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=T[cur];
  if(b.id==='ok'){$('m').hidden=true;return}
- if(b.dataset.d){t.s=Math.min(5999,Math.max(1,t.s+ +b.dataset.d));reset(t)}
+ if(b.dataset.d){t.s=Math.min(5999,Math.max(1,t.s+ +b.dataset.d));if(act===cur&&!wait)begin(cur),paused=true}
+ else if(b.dataset.w){t.d=Math.min(600,Math.max(0,t.d+ +b.dataset.w));if(act===cur&&wait)left=t.d*1000}
  else if(b.dataset.a!==undefined)t.a=+b.dataset.a;else t.n=b.textContent;
  save();menu();show()};
-document.addEventListener('click',e=>{if(e.target!==fs&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}},true);
+function unlock(){try{lock&&lock.release().catch(()=>{})}catch(e){}}
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T.some(t=>t.run))wake()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&act>=0&&!paused)wake()});
 function beep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start(ac.currentTime+i*.3);o.stop(ac.currentTime+i*.3+.15)}}
-function end(i){const o=ac&&ac.createOscillator();if(!o)return;o.frequency.value=[660,880,1100][i];o.connect(ac.destination);o.start();o.stop(ac.currentTime+1)}
-setInterval(()=>{let any=false;T.forEach((t,i)=>{if(!t.run)return;any=true;t.left=Math.max(0,t.end-Date.now());
- if(!t.left){t.run=false;end(i)}else if(t.a){const k=Math.floor((t.s*1000-t.left)/(t.a*1000));if(k>t.k){t.k=k;beep(i+1)}}});if(any)show()},100);
+function end_(i){const o=ac&&ac.createOscillator();if(!o)return;o.frequency.value=[660,880,1100][i];o.connect(ac.destination);o.start();o.stop(ac.currentTime+1)}
+setInterval(()=>{if(act<0||paused)return;const now=Date.now();left=Math.max(0,end-now);const t=T[act];
+ if(wait){if(!left){begin(act);end=now+left}}
+ else if(!left){end_(act);if(act<2){const n=act+1;act=n;wait=true;k=0;left=T[n].d*1000;end=now+left}else idle()}
+ else if(t.a){const x=Math.floor((t.s*1000-left)/(t.a*1000));if(x>k){k=x;beep(act+1)}}
+ show()},100);
 show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
